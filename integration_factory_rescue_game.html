@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Factory Rescue — Engineering Mathematics</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- KaTeX for crisp LaTeX Math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+
+    <!-- Canvas Confetti for celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Custom Tailwind Styling Extensions -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        factory: {
+                            dark: '#0B1120',
+                            card: '#162032',
+                            border: '#1E293B',
+                            accent: '#06B6D4', // Cyan
+                            neon: '#22D3EE',
+                            gold: '#F59E0B',
+                            danger: '#EF4444',
+                            success: '#10B981',
+                            purple: '#8B5CF6'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'scanline': 'scanline 8s linear infinite',
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 15px rgba(6, 182, 212, 0.4)' },
+                            '50%': { boxShadow: '0 0 30px rgba(6, 182, 212, 0.8)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Industrial UI Styles */
+        body {
+            background-color: #070B14;
+            color: #E2E8F0;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .industrial-card {
+            background: linear-gradient(145deg, #131C2E 0%, #0D1524 100%);
+            border: 1px solid #1E293B;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .industrial-card-glow {
+            border: 1px solid #06B6D4;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.25), inset 0 0 10px rgba(6, 182, 212, 0.1);
+        }
+
+        .btn-action {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.15);
+        }
+
+        .btn-action:active {
+            transform: translateY(1px);
+        }
+
+        .neon-text-cyan {
+            text-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+        }
+
+        .neon-text-gold {
+            text-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B1120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E293B;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #06B6D4;
+        }
+
+        .katex-display {
+            margin: 0.5em 0 !important;
+            padding: 0.5em !important;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased text-slate-100">
+
+    <!-- Sound FX Synthesizer (Web Audio API) -->
+    <script>
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playBeep(freq = 440, type = 'sine', duration = 0.1) {
+                if (this.muted) return;
+                this.init();
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch(e){}
+            }
+
+            playCorrect() {
+                if (this.muted) return;
+                this.init();
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } catch(e){}
+            }
+
+            playWrong() {
+                if (this.muted) return;
+                this.init();
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.setValueAtTime(140, now + 0.15);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } catch(e){}
+            }
+
+            playAlarm() {
+                if (this.muted) return;
+                this.init();
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.setValueAtTime(400, now + 0.15);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } catch(e){}
+            }
+        }
+        const soundFX = new SoundFX();
+    </script>
+
+    <!-- TOP HUD / STATUS BAR (Hidden during Login/Welcome/Final Result) -->
+    <header id="topHUD" class="hidden sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-2.5 shadow-xl">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Team Info & System Level -->
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-cyan-500/20 border border-cyan-500/50 flex items-center justify-center text-cyan-400 font-bold">
+                    <i class="fa-solid fa-industry text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span id="hudTeamName" class="font-bold text-slate-100 text-sm tracking-wide">TEAM DELTA</span>
+                        <span id="hudLabNo" class="text-xs bg-slate-800 text-cyan-400 px-2 py-0.5 rounded border border-slate-700">LAB-04</span>
+                    </div>
+                    <div class="text-xs text-slate-400 flex items-center gap-2">
+                        <span>Restored: <strong id="hudFactoryProgressPercent" class="text-cyan-400">0%</strong></span>
+                        <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                            <div id="hudProgressBar" class="h-full bg-cyan-400 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="flex items-center space-x-4 text-sm">
+                <!-- Lives -->
+                <div class="flex items-center space-x-1.5 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800" title="Team Lives">
+                    <i class="fa-solid fa-heart text-red-500 animate-pulse"></i>
+                    <span id="hudLives" class="font-extrabold text-red-400">3</span>
+                </div>
+
+                <!-- Coins -->
+                <div class="flex items-center space-x-1.5 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800" title="Coins">
+                    <i class="fa-solid fa-coins text-amber-400"></i>
+                    <span id="hudCoins" class="font-bold text-amber-300">100</span>
+                </div>
+
+                <!-- XP -->
+                <div class="flex items-center space-x-1.5 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800" title="XP Points">
+                    <i class="fa-solid fa-bolt text-purple-400"></i>
+                    <span id="hudXP" class="font-bold text-purple-300">0 XP</span>
+                </div>
+
+                <!-- Score -->
+                <div class="flex items-center space-x-1.5 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800" title="Total Score">
+                    <i class="fa-solid fa-trophy text-cyan-400"></i>
+                    <span id="hudScore" class="font-extrabold text-cyan-300">0</span>
+                </div>
+
+                <!-- Timer -->
+                <div id="hudTimerContainer" class="flex items-center space-x-2 bg-cyan-950/40 border border-cyan-500/30 px-3.5 py-1.5 rounded-lg text-cyan-300 font-mono font-bold tracking-wider">
+                    <i class="fa-solid fa-stopwatch animate-spin-slow"></i>
+                    <span id="hudTimer">15:00</span>
+                </div>
+
+                <!-- Shop & Audio Toggle -->
+                <button onclick="openShopModal()" class="btn-action px-2.5 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-semibold hover:bg-amber-500/30">
+                    <i class="fa-solid fa-store mr-1"></i> Shop
+                </button>
+                <button id="soundToggleBtn" onclick="toggleAudio()" class="text-slate-400 hover:text-cyan-400 p-1.5 transition">
+                    <i class="fa-solid fa-volume-high text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main id="appContainer" class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center">
+        <!-- Screens injected dynamically via JS -->
+    </main>
+
+    <!-- GLOBAL SHOP MODAL -->
+    <div id="shopModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="industrial-card max-w-lg w-full p-6 rounded-2xl border-amber-500/40 shadow-2xl relative">
+            <button onclick="closeShopModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-100 text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="flex items-center space-x-3 mb-6">
+                <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400 text-2xl">
+                    <i class="fa-solid fa-store"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-amber-300">Factory Field Shop</h3>
+                    <p class="text-xs text-slate-400">Spend coins to purchase critical rescue utility items.</p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Item 1: Extra Life -->
+                <div class="flex items-center justify-between p-4 bg-slate-900/60 rounded-xl border border-slate-800 hover:border-amber-500/30 transition">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-heart"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-200">Emergency Repair (+1 Life)</div>
+                            <div class="text-xs text-slate-400">Restore 1 Life unit to your team buffer.</div>
+                        </div>
+                    </div>
+                    <button onclick="buyItem('life', 80)" class="btn-action px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-sm flex items-center space-x-1">
+                        <span>80</span>
+                        <i class="fa-solid fa-coins text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Item 2: 50/50 Eliminator -->
+                <div class="flex items-center justify-between p-4 bg-slate-900/60 rounded-xl border border-slate-800 hover:border-amber-500/30 transition">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-filter"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-200">50/50 Answer Eliminator</div>
+                            <div class="text-xs text-slate-400">Eliminates 2 wrong choices in active question.</div>
+                        </div>
+                    </div>
+                    <button onclick="buyItem('hint5050', 50)" class="btn-action px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-sm flex items-center space-x-1">
+                        <span>50</span>
+                        <i class="fa-solid fa-coins text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+                <span>Team Balance: <strong id="shopCoinsDisplay" class="text-amber-400">100 Coins</strong></span>
+                <button onclick="closeShopModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-semibold">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ===================================================================
+           1. GAME DATA & MISSIONS SPECIFICATION (CLEAN MATHEMATICAL FORMATTING)
+           =================================================================== */
+        const MISSIONS_DATA = [
+            {
+                id: 1,
+                title: "Power Control",
+                subtitle: "Basic Integration & Power Rule",
+                description: "The primary power grid has destabilized due to non-linear power surges. Calibrate the integration power rule circuits to restore primary current.",
+                topic: "\\int x^n dx = \\frac{x^{n+1}}{n+1} + C",
+                q1: {
+                    title: "Q1 — Easy (Power Circuit Initializer)",
+                    question: "Evaluate the indefinite integral:",
+                    math: "\\int 6x^2 \\, dx",
+                    options: [
+                        { text: "2x^3 + C", correct: true },
+                        { text: "12x + C", correct: false },
+                        { text: "3x^3 + C", correct: false },
+                        { text: "6x^3 + C", correct: false }
+                    ],
+                    solution: "\\text{Apply Power Rule: } \\int a x^n dx = a \\frac{x^{n+1}}{n+1} + C \\\\\\implies 6 \\cdot \\frac{x^{2+1}}{2+1} = 6 \\cdot \\frac{x^3}{3} = 2x^3 + C",
+                    feedback: "To integrate xⁿ, add 1 to the exponent (n + 1) and divide by the new exponent (n + 1). Multiply by constant coefficient 6/3 = 2."
+                },
+                q2: {
+                    title: "Q2 — Medium (Surge Line Assembly)",
+                    question: "Evaluate the polynomial integral:",
+                    math: "\\int (4x^3 - 3x^2 + 5) \\, dx",
+                    options: [
+                        { text: "12x^2 - 6x + C", correct: false },
+                        { text: "x^4 - x^3 + 5x + C", correct: true },
+                        { text: "x^4 - 3x^3 + 5x + C", correct: false },
+                        { text: "4x^4 - x^3 + 5 + C", correct: false }
+                    ],
+                    solution: "\\int 4x^3 dx - \\int 3x^2 dx + \\int 5 dx = 4\\left(\\frac{x^4}{4}\\right) - 3\\left(\\frac{x^3}{3}\\right) + 5x + C = x^4 - x^3 + 5x + C",
+                    feedback: "Integrate each term individually using the power rule. Note that the integral of a constant k is kx."
+                },
+                q3: {
+                    title: "Q3 — Hard (Substation Harmonic Filter)",
+                    question: "Evaluate the algebraic integral with roots and negative exponents:",
+                    math: "\\int \\left(\\sqrt{x} + \\frac{1}{x^2}\\right) \\, dx",
+                    options: [
+                        { text: "\\frac{2}{3}x^{3/2} - \\frac{1}{x} + C", correct: true },
+                        { text: "\\frac{1}{2\\sqrt{x}} - \\frac{2}{x^3} + C", correct: false },
+                        { text: "x^{3/2} + \\frac{1}{x} + C", correct: false },
+                        { text: "\\frac{3}{2}x^{3/2} - x^{-1} + C", correct: false }
+                    ],
+                    solution: "Rewrite terms in exponent notation: \\int (x^{1/2} + x^{-2}) dx = \\frac{x^{3/2}}{3/2} + \\frac{x^{-1}}{-1} + C = \\frac{2}{3}x^{3/2} - \\frac{1}{x} + C",
+                    feedback: "Convert radicals to fractional exponents (√x = x¹/²) and denominators to negative powers (1/x² = x⁻²) before integrating."
+                },
+                recovery: {
+                    question: "Quick Diagnostic: Simplify the algebraic exponent term x² · x³:",
+                    options: [
+                        { text: "x^5", correct: true },
+                        { text: "x^6", correct: false },
+                        { text: "2x^5", correct: false },
+                        { text: "x^1", correct: false }
+                    ]
+                },
+                bonus: {
+                    question: "Bonus Challenge: Evaluate the simplified rational integral:",
+                    math: "\\int \\frac{3x^4 - 2x}{x} \\, dx \\quad (x \\neq 0)",
+                    options: [
+                        { text: "x^3 - 2 + C", correct: false },
+                        { text: "\\frac{3}{4}x^4 - 2x + C", correct: true },
+                        { text: "3x^3 - 2 + C", correct: false },
+                        { text: "\\frac{3}{3}x^3 - 2x + C", correct: false }
+                    ],
+                    solution: "Divide every term in numerator by x: \\int (3x^3 - 2) dx = 3\\left(\\frac{x^4}{4}\\right) - 2x + C = \\frac{3}{4}x^4 - 2x + C"
+                },
+                boss: {
+                    title: "BOSS: MAIN GENERATOR OVERLOAD",
+                    description: "Generator power decay rate is given by P'(t) = 12t³ - 6t² + 4t. Determine total energy function P(t) given P(0) = 100.",
+                    math: "P(t) = \\int (12t^3 - 6t^2 + 4t) \\, dt, \\quad \\text{with } P(0)=100",
+                    options: [
+                        { text: "P(t) = 3t^4 - 2t^3 + 2t^2 + 100", correct: true },
+                        { text: "P(t) = 3t^4 - 3t^3 + 2t^2 + 100", correct: false },
+                        { text: "P(t) = 12t^4 - 6t^3 + 4t^2 + 100", correct: false },
+                        { text: "P(t) = 4t^4 - 2t^3 + 2t^2 + C", correct: false }
+                    ],
+                    solution: "P(t) = 12\\frac{t^4}{4} - 6\\frac{t^3}{3} + 4\\frac{t^2}{2} + C = 3t^4 - 2t^3 + 2t^2 + C. \\text{ Given } P(0)=100 \\implies C=100."
+                }
+            },
+            {
+                id: 2,
+                title: "Machine Control",
+                subtitle: "Exponential & Logarithmic Integration",
+                description: "Overheated mechanical turbines require precise thermal log and exponential decay integration calculations to stabilize.",
+                topic: "\\int e^{ax} dx = \\frac{1}{a}e^{ax} + C, \\quad \\int \\frac{1}{x} dx = \\ln|x| + C",
+                q1: {
+                    title: "Q1 — Easy (Thermal Exponential Valve)",
+                    question: "Evaluate the exponential integral:",
+                    math: "\\int 5e^{5x} \\, dx",
+                    options: [
+                        { text: "e^{5x} + C", correct: true },
+                        { text: "25e^{5x} + C", correct: false },
+                        { text: "5e^{5x} + C", correct: false },
+                        { text: "\\frac{1}{5}e^{5x} + C", correct: false }
+                    ],
+                    solution: "\\int e^{ax} dx = \\frac{1}{a}e^{ax} + C \\implies 5 \\cdot \\left(\\frac{1}{5}e^{5x}\\right) + C = e^{5x} + C",
+                    feedback: "Recall that integrating eᵃˣ brings down 1/a. Here, 5 × (1/5) = 1."
+                },
+                q2: {
+                    title: "Q2 — Medium (Coolant Pressure Line)",
+                    question: "Evaluate the combined logarithmic and exponential integral:",
+                    math: "\\int \\left(\\frac{4}{x} - 2e^{-2x}\\right) \\, dx",
+                    options: [
+                        { text: "4\\ln|x| + e^{-2x} + C", correct: true },
+                        { text: "4\\ln|x| - 4e^{-2x} + C", correct: false },
+                        { text: "-\\frac{4}{x^2} + 4e^{-2x} + C", correct: false },
+                        { text: "4\\ln|x| - e^{-2x} + C", correct: false }
+                    ],
+                    solution: "\\int \\frac{4}{x} dx - \\int 2e^{-2x} dx = 4\\ln|x| - 2\\left(\\frac{e^{-2x}}{-2}\\right) + C = 4\\ln|x| + e^{-2x} + C",
+                    feedback: "The integral of 1/x is ln|x|. For -2e⁻²ˣ, dividing -2 by -2 yields +1."
+                },
+                q3: {
+                    title: "Q3 — Hard (Turbine Feed Splitter)",
+                    question: "Evaluate by expanding the rational exponential expression:",
+                    math: "\\int \\frac{e^{3x} + 2}{e^x} \\, dx",
+                    options: [
+                        { text: "\\frac{1}{2}e^{2x} - 2e^{-x} + C", correct: true },
+                        { text: "e^{2x} + 2e^{-x} + C", correct: false },
+                        { text: "\\frac{1}{3}e^{3x} + 2x + C", correct: false },
+                        { text: "e^{2x} - e^{-x} + C", correct: false }
+                    ],
+                    solution: "\\int \\left(\\frac{e^{3x}}{e^x} + \\frac{2}{e^x}\\right) dx = \\int (e^{2x} + 2e^{-x}) dx = \\frac{1}{2}e^{2x} + 2\\left(\\frac{e^{-x}}{-1}\\right) + C = \\frac{1}{2}e^{2x} - 2e^{-x} + C",
+                    feedback: "Split the quotient into two separate terms: e³ˣ / eˣ = e²ˣ and 2 / eˣ = 2e⁻ˣ."
+                },
+                recovery: {
+                    question: "Diagnostic Check: What is the derivative of ln(x) with respect to x?",
+                    options: [
+                        { text: "\\frac{1}{x}", correct: true },
+                        { text: "e^x", correct: false },
+                        { text: "\\frac{1}{x^2}", correct: false },
+                        { text: "x \\ln(x)", correct: false }
+                    ]
+                },
+                bonus: {
+                    question: "Bonus Challenge: Evaluate the dual exponential-log stream:",
+                    math: "\\int \\left(3e^{4x} + \\frac{5}{2x}\\right) \\, dx",
+                    options: [
+                        { text: "\\frac{3}{4}e^{4x} + \\frac{5}{2}\\ln|x| + C", correct: true },
+                        { text: "12e^{4x} + 5\\ln|x| + C", correct: false },
+                        { text: "\\frac{3}{4}e^{4x} - \\frac{5}{2x^2} + C", correct: false },
+                        { text: "3e^{4x} + \\frac{5}{2}\\ln|x| + C", correct: false }
+                    ],
+                    solution: "\\int 3e^{4x} dx + \\frac{5}{2} \\int \\frac{1}{x} dx = 3\\left(\\frac{1}{4}e^{4x}\\right) + \\frac{5}{2}\\ln|x| + C = \\frac{3}{4}e^{4x} + \\frac{5}{2}\\ln|x| + C"
+                },
+                boss: {
+                    title: "BOSS: TURBINE MELTDOWN LOCK",
+                    description: "Turbine heat dissipation is modeled by H(t) = ∫ (10e²ᵗ + 6 / (t + 1)) dt. Calculate H(t) with H(0) = 5.",
+                    math: "H(t) = \\int \\left(10e^{2t} + \\frac{6}{t+1}\\right) dt, \\quad H(0)=5",
+                    options: [
+                        { text: "H(t) = 5e^{2t} + 6\\ln|t+1|", correct: true },
+                        { text: "H(t) = 10e^{2t} + 6\\ln|t+1| - 5", correct: false },
+                        { text: "H(t) = 5e^{2t} + 6(t+1)^{-1} + 5", correct: false },
+                        { text: "H(t) = 20e^{2t} + 6\\ln|t+1| - 15", correct: false }
+                    ],
+                    solution: "H(t) = 5e^{2t} + 6\\ln|t+1| + C. \\text{ At } t=0: 5(1) + 6\\ln(1) + C = 5 \\implies 5 + 0 + C = 5 \\implies C = 0."
+                }
+            },
+            {
+                id: 3,
+                title: "Flow Control",
+                subtitle: "Trigonometric Functions Integration",
+                description: "Coolant fluid manifold valves are oscillating wildly. Integrate trigonometric wave patterns to balance fluid hydraulic dynamics.",
+                topic: "\\int \\cos(x)dx = \\sin(x)+C, \\quad \\int \\sin(x)dx = -\\cos(x)+C, \\quad \\int \\sec^2(x)dx = \\tan(x)+C",
+                q1: {
+                    title: "Q1 — Easy (Cos Wave Actuator)",
+                    question: "Evaluate the basic trigonometric integral:",
+                    math: "\\int 4\\cos(x) \\, dx",
+                    options: [
+                        { text: "4\\sin(x) + C", correct: true },
+                        { text: "-4\\sin(x) + C", correct: false },
+                        { text: "4\\cos(x) + C", correct: false },
+                        { text: "-4\\cos(x) + C", correct: false }
+                    ],
+                    solution: "\\int 4\\cos(x) dx = 4\\sin(x) + C",
+                    feedback: "The antiderivative of cos(x) is +sin(x)."
+                },
+                q2: {
+                    title: "Q2 — Medium (Harmonic Flow Equalizer)",
+                    question: "Evaluate the combined sine and secant squared integral:",
+                    math: "\\int \\left(3\\sin(2x) + \\sec^2(x)\\right) \\, dx",
+                    options: [
+                        { text: "-\\frac{3}{2}\\cos(2x) + \\tan(x) + C", correct: true },
+                        { text: "\\frac{3}{2}\\cos(2x) + \\tan(x) + C", correct: false },
+                        { text: "-3\\cos(2x) + \\sec(x)\\tan(x) + C", correct: false },
+                        { text: "-\\frac{3}{2}\\cos(2x) - \\tan(x) + C", correct: false }
+                    ],
+                    solution: "\\int 3\\sin(2x) dx + \\int \\sec^2(x) dx = 3\\left(-\\frac{\\cos(2x)}{2}\\right) + \\tan(x) + C = -\\frac{3}{2}\\cos(2x) + \\tan(x) + C",
+                    feedback: "Integrating sin(kx) yields -(1/k)cos(kx), and the integral of sec²(x) is tan(x)."
+                },
+                q3: {
+                    title: "Q3 — Hard (Dual Valve Resonance)",
+                    question: "Evaluate the trigonometric linear combination integral:",
+                    math: "\\int (2\\cos(3x) - 5\\sin(5x)) \\, dx",
+                    options: [
+                        { text: "\\frac{2}{3}\\sin(3x) + \\cos(5x) + C", correct: true },
+                        { text: "-\\frac{2}{3}\\sin(3x) - \\cos(5x) + C", correct: false },
+                        { text: "\\frac{2}{3}\\sin(3x) - \\cos(5x) + C", correct: false },
+                        { text: "6\\sin(3x) + 25\\cos(5x) + C", correct: false }
+                    ],
+                    solution: "2\\left(\\frac{\\sin(3x)}{3}\\right) - 5\\left(\\frac{-\\cos(5x)}{5}\\right) + C = \\frac{2}{3}\\sin(3x) + \\cos(5x) + C",
+                    feedback: "Be careful with signs: -∫ 5sin(5x)dx = -5(-(1/5)cos(5x)) = +cos(5x)."
+                },
+                recovery: {
+                    question: "Diagnostic Check: What is ∫ cos(x) dx?",
+                    options: [
+                        { text: "\\sin(x) + C", correct: true },
+                        { text: "-\\sin(x) + C", correct: false },
+                        { text: "\\tan(x) + C", correct: false },
+                        { text: "-\\cos(x) + C", correct: false }
+                    ]
+                },
+                bonus: {
+                    question: "Bonus Challenge: Evaluate high-frequency valve integral:",
+                    math: "\\int (6\\sec^2(3x) + 4\\cos(2x)) \\, dx",
+                    options: [
+                        { text: "2\\tan(3x) + 2\\sin(2x) + C", correct: true },
+                        { text: "18\\tan(3x) + 8\\sin(2x) + C", correct: false },
+                        { text: "2\\tan(3x) - 2\\sin(2x) + C", correct: false },
+                        { text: "6\\tan(3x) + 4\\sin(2x) + C", correct: false }
+                    ],
+                    solution: "6\\left(\\frac{\\tan(3x)}{3}\\right) + 4\\left(\\frac{\\sin(2x)}{2}\\right) + C = 2\\tan(3x) + 2\\sin(2x) + C"
+                },
+                boss: {
+                    title: "BOSS: HYDRAULIC PRESSURE TSUNAMI",
+                    description: "Coolant velocity is v(t) = 12cos(4t) + 8sin(2t). Find position displacement s(t) given s(0) = 5.",
+                    math: "s(t) = \\int (12\\cos(4t) + 8\\sin(2t)) \\, dt, \\quad s(0)=5",
+                    options: [
+                        { text: "s(t) = 3\\sin(4t) - 4\\cos(2t) + 9", correct: true },
+                        { text: "s(t) = 3\\sin(4t) - 4\\cos(2t) + 5", correct: false },
+                        { text: "s(t) = 48\\sin(4t) - 16\\cos(2t) + 21", correct: false },
+                        { text: "s(t) = 3\\sin(4t) + 4\\cos(2t) + 1", correct: false }
+                    ],
+                    solution: "s(t) = 12\\left(\\frac{\\sin(4t)}{4}\\right) + 8\\left(\\frac{-\\cos(2t)}{2}\\right) + C = 3\\sin(4t) - 4\\cos(2t) + C. \\text{ At } t=0: 0 - 4(1) + C = 5 \\implies C = 9."
+                }
+            },
+            {
+                id: 4,
+                title: "Production Control",
+                subtitle: "Definite Integrals & Area Under Curve",
+                description: "Assembly robotic arms require precise numerical work area integration over explicit continuous time intervals.",
+                topic: "\\int_a^b f(x) dx = [F(x)]_a^b = F(b) - F(a)",
+                q1: {
+                    title: "Q1 — Easy (Robotic Arm Stroke)",
+                    question: "Evaluate the definite integral:",
+                    math: "\\int_1^3 3x^2 \\, dx",
+                    options: [
+                        { text: "26", correct: true },
+                        { text: "27", correct: false },
+                        { text: "24", correct: false },
+                        { text: "18", correct: false }
+                    ],
+                    solution: "\\int_1^3 3x^2 dx = [x^3]_1^3 = (3^3) - (1^3) = 27 - 1 = 26",
+                    feedback: "Integrate to get x³, then substitute the upper limit 3 and subtract lower limit 1."
+                },
+                q2: {
+                    title: "Q2 — Medium (Production Yield Total)",
+                    question: "Evaluate the definite integral over [0, 2]:",
+                    math: "\\int_0^2 (3x^2 - 4x + 2) \\, dx",
+                    options: [
+                        { text: "4", correct: true },
+                        { text: "6", correct: false },
+                        { text: "2", correct: false },
+                        { text: "8", correct: false }
+                    ],
+                    solution: "[x^3 - 2x^2 + 2x]_0^2 = (2^3 - 2(2^2) + 2(2)) - (0) = (8 - 8 + 4) - 0 = 4",
+                    feedback: "Antiderivative is x³ - 2x² + 2x. Evaluating at 2 gives 8 - 8 + 4 = 4."
+                },
+                q3: {
+                    title: "Q3 — Hard (Conveyor Area Bounded)",
+                    question: "Find the total area bounded by y = 6x - 3x² and the x-axis (y = 0):",
+                    math: "A = \\int_0^2 (6x - 3x^2) \\, dx",
+                    options: [
+                        { text: "4", correct: true },
+                        { text: "12", correct: false },
+                        { text: "8", correct: false },
+                        { text: "2", correct: false }
+                    ],
+                    solution: "[3x^2 - x^3]_0^2 = (3(2)^2 - (2)^3) - 0 = (12 - 8) = 4",
+                    feedback: "Find roots 6x - 3x² = 0 → x = 0, 2. Integrate from 0 to 2 to find bounded area."
+                },
+                recovery: {
+                    question: "Diagnostic Check: Evaluate F(3) - F(1) if F(x) = x³:",
+                    options: [
+                        { text: "26", correct: true },
+                        { text: "2", correct: false },
+                        { text: "8", correct: false },
+                        { text: "27", correct: false }
+                    ]
+                },
+                bonus: {
+                    question: "Bonus Challenge: Evaluate the trigonometric definite integral:",
+                    math: "\\int_0^{\\pi/2} 4\\cos(x) \\, dx",
+                    options: [
+                        { text: "4", correct: true },
+                        { text: "0", correct: false },
+                        { text: "2", correct: false },
+                        { text: "4\\pi", correct: false }
+                    ],
+                    solution: "[4\\sin(x)]_0^{\\pi/2} = 4\\sin(\\pi/2) - 4\\sin(0) = 4(1) - 0 = 4"
+                },
+                boss: {
+                    title: "BOSS: CONVEYOR BELT TOTAL OUTPUT",
+                    description: "Production rate function is R(t) = 12t - 3t² units/hour. Calculate total output produced between t = 1 and t = 3 hours.",
+                    math: "\\text{Total Output} = \\int_1^3 (12t - 3t^2) \\, dt",
+                    options: [
+                        { text: "22 units", correct: true },
+                        { text: "27 units", correct: false },
+                        { text: "32 units", correct: false },
+                        { text: "18 units", correct: false }
+                    ],
+                    solution: "[6t^2 - t^3]_1^3 = (6(9) - 27) - (6(1) - 1) = (54 - 27) - (5) = 27 - 5 = 22 \\text{ units}."
+                }
+            },
+            {
+                id: 5,
+                title: "Transformation Lab",
+                subtitle: "Integration by Substitution (u-Substitution)",
+                description: "Chemical reaction catalytic synthesizers are corrupted by non-linear function compositions. Perform u-substitution transformation.",
+                topic: "\\int f(g(x))g'(x)dx = \\int f(u)du, \\quad u = g(x)",
+                q1: {
+                    title: "Q1 — Easy (Catalyst Polynomial Core)",
+                    question: "Evaluate using substitution u = x² + 3:",
+                    math: "\\int 2x(x^2 + 3)^4 \\, dx",
+                    options: [
+                        { text: "\\frac{1}{5}(x^2 + 3)^5 + C", correct: true },
+                        { text: "(x^2 + 3)^5 + C", correct: false },
+                        { text: "\\frac{2}{5}(x^2 + 3)^5 + C", correct: false },
+                        { text: "\\frac{1}{4}(x^2 + 3)^4 + C", correct: false }
+                    ],
+                    solution: "\\text{Let } u = x^2 + 3 \\implies du = 2x dx. \\quad \\int u^4 du = \\frac{u^5}{5} + C = \\frac{(x^2+3)^5}{5} + C",
+                    feedback: "Identify composite inner function u = x² + 3. Derivative du = 2x dx is present outside."
+                },
+                q2: {
+                    title: "Q2 — Medium (Exponential Composite Chamber)",
+                    question: "Evaluate the substitution integral:",
+                    math: "\\int 3x^2 e^{x^3} \\, dx",
+                    options: [
+                        { text: "e^{x^3} + C", correct: true },
+                        { text: "3e^{x^3} + C", correct: false },
+                        { text: "\\frac{1}{3}e^{x^3} + C", correct: false },
+                        { text: "x^3 e^{x^3} + C", correct: false }
+                    ],
+                    solution: "\\text{Let } u = x^3 \\implies du = 3x^2 dx. \\quad \\int e^u du = e^u + C = e^{x^3} + C",
+                    feedback: "Setting u = x³ turns 3x² dx directly into du, resulting in ∫ eᵘ du = eᵘ + C."
+                },
+                q3: {
+                    title: "Q3 — Hard (Radical Fluid Injector)",
+                    question: "Evaluate the radical fraction substitution integral:",
+                    math: "\\int \\frac{4x}{\\sqrt{2x^2 + 1}} \\, dx",
+                    options: [
+                        { text: "2\\sqrt{2x^2 + 1} + C", correct: true },
+                        { text: "\\sqrt{2x^2 + 1} + C", correct: false },
+                        { text: "4\\sqrt{2x^2 + 1} + C", correct: false },
+                        { text: "\\frac{1}{2}(2x^2 + 1)^{3/2} + C", correct: false }
+                    ],
+                    solution: "\\text{Let } u = 2x^2 + 1 \\implies du = 4x dx. \\quad \\int u^{-1/2} du = \\frac{u^{1/2}}{1/2} + C = 2\\sqrt{u} + C = 2\\sqrt{2x^2 + 1} + C",
+                    feedback: "Rewrite square root as u⁻¹/² in numerator. Integrating u⁻¹/² yields 2u¹/²."
+                },
+                recovery: {
+                    question: "Diagnostic Check: If u = x² + 5, what is du?",
+                    options: [
+                        { text: "2x \\, dx", correct: true },
+                        { text: "x \\, dx", correct: false },
+                        { text: "2 \\, dx", correct: false },
+                        { text: "(x^2+5) \\, dx", correct: false }
+                    ]
+                },
+                bonus: {
+                    question: "Bonus Challenge: Evaluate logarithmic substitution integral:",
+                    math: "\\int \\frac{6x^2}{x^3 + 4} \\, dx",
+                    options: [
+                        { text: "2\\ln|x^3 + 4| + C", correct: true },
+                        { text: "6\\ln|x^3 + 4| + C", correct: false },
+                        { text: "\\ln|x^3 + 4| + C", correct: false },
+                        { text: "\\frac{2}{x^3+4} + C", correct: false }
+                    ],
+                    solution: "\\text{Let } u = x^3 + 4 \\implies du = 3x^2 dx. \\quad 6x^2 dx = 2 du. \\quad \\int \\frac{2}{u} du = 2\\ln|u| + C = 2\\ln|x^3 + 4| + C"
+                },
+                boss: {
+                    title: "BOSS: CATALYTIC REACTION CRITICALITY",
+                    description: "Evaluate the exact value of the definite substitution integral:",
+                    math: "\\int_0^1 12x^2 (x^3 + 1)^3 \\, dx",
+                    options: [
+                        { text: "15", correct: true },
+                        { text: "16", correct: false },
+                        { text: "60", correct: false },
+                        { text: "12", correct: false }
+                    ],
+                    solution: "\\text{Let } u = x^3 + 1. \\text{ When } x=0 \\implies u=1; \\text{ when } x=1 \\implies u=2. \\quad du = 3x^2 dx \\implies 12x^2 dx = 4 du. \\\\ \\int_1^2 4 u^3 du = [u^4]_1^2 = 2^4 - 1^4 = 16 - 1 = 15."
+                }
+            },
+            {
+                id: 6,
+                title: "Fraction Control",
+                subtitle: "Integration by Partial Fractions",
+                description: "Fluid splitter fractions have unaligned polynomial denominators. Decompose into simple algebraic partial fractions.",
+                topic: "\\frac{Px+Q}{(x-a)(x-b)} = \\frac{A}{x-a} + \\frac{B}{x-b}",
+                q1: {
+                    title: "Q1 — Easy (Fraction Decomposition)",
+                    question: "Find constants A and B for (5x + 1) / [(x - 1)(x + 2)] = A / (x - 1) + B / (x + 2):",
+                    options: [
+                        { text: "A = 2, B = 3", correct: true },
+                        { text: "A = 3, B = 2", correct: false },
+                        { text: "A = 5, B = 1", correct: false },
+                        { text: "A = 1, B = 4", correct: false }
+                    ],
+                    solution: "5x + 1 = A(x+2) + B(x-1). \\\\ \\text{Let } x = 1 \\implies 6 = 3A \\implies A = 2. \\\\ \\text{Let } x = -2 \\implies -9 = -3B \\implies B = 3.",
+                    feedback: "Use the Cover-Up Method: plug x = 1 to find A, and x = -2 to find B."
+                },
+                q2: {
+                    title: "Q2 — Medium (Decomposed Integrator)",
+                    question: "Using A = 2 and B = 3, evaluate the integral:",
+                    math: "\\int \\frac{5x + 1}{(x-1)(x+2)} \\, dx",
+                    options: [
+                        { text: "2\\ln|x-1| + 3\\ln|x+2| + C", correct: true },
+                        { text: "5\\ln|(x-1)(x+2)| + C", correct: false },
+                        { text: "3\\ln|x-1| + 2\\ln|x+2| + C", correct: false },
+                        { text: "\\frac{2}{x-1} + \\frac{3}{x+2} + C", correct: false }
+                    ],
+                    solution: "\\int \\left(\\frac{2}{x-1} + \\frac{3}{x+2}\\right) dx = 2\\ln|x-1| + 3\\ln|x+2| + C",
+                    feedback: "Once decomposed into simple fractions, each term integrates into logarithmic form ln|x - c|."
+                },
+                q3: {
+                    title: "Q3 — Hard (Full Quadratic Splitter)",
+                    question: "Factor denominator and evaluate integral:",
+                    math: "\\int \\frac{7x - 1}{x^2 - x - 2} \\, dx",
+                    options: [
+                        { text: "2\\ln|x+1| + 5\\ln|x-2| + C", correct: true },
+                        { text: "5\\ln|x+1| + 2\\ln|x-2| + C", correct: false },
+                        { text: "7\\ln|x^2-x-2| + C", correct: false },
+                        { text: "2\\ln|x-1| + 5\\ln|x+2| + C", correct: false }
+                    ],
+                    solution: "x^2 - x - 2 = (x-2)(x+1). \\\\ \\frac{7x-1}{(x-2)(x+1)} = \\frac{A}{x-2} + \\frac{B}{x+1} \\implies A=5, B=2. \\\\ \\int = 5\\ln|x-2| + 2\\ln|x+1| + C",
+                    feedback: "Factor x² - x - 2 = (x - 2)(x + 1), find A = 5 for (x - 2) and B = 2 for (x + 1)."
+                },
+                recovery: {
+                    question: "Diagnostic Check: Factorize the quadratic polynomial x² - x - 2:",
+                    options: [
+                        { text: "(x - 2)(x + 1)", correct: true },
+                        { text: "(x + 2)(x - 1)", correct: false },
+                        { text: "(x - 1)(x - 2)", correct: false },
+                        { text: "(x + 1)(x + 2)", correct: false }
+                    ]
+                },
+                bonus: {
+                    question: "Bonus Challenge: Evaluate partial fraction integral:",
+                    math: "\\int \\frac{4}{x^2 - 4} \\, dx",
+                    options: [
+                        { text: "\\ln\\left|\\frac{x-2}{x+2}\\right| + C", correct: true },
+                        { text: "4\\ln|x^2-4| + C", correct: false },
+                        { text: "\\ln\\left|\\frac{x+2}{x-2}\\right| + C", correct: false },
+                        { text: "\\arctan(x/2) + C", correct: false }
+                    ],
+                    solution: "\\frac{4}{(x-2)(x+2)} = \\frac{1}{x-2} - \\frac{1}{x+2} \\implies \\ln|x-2| - \\ln|x+2| + C = \\ln\\left|\\frac{x-2}{x+2}\\right| + C"
+                },
+                boss: {
+                    title: "BOSS: MANIFOLD FRACTION CORRUPTION",
+                    description: "Deconstruct and evaluate hydraulic manifold rational equation:",
+                    math: "\\int \\frac{10x + 4}{x^2 + 2x - 8} \\, dx",
+                    options: [
+                        { text: "6\\ln|x+4| + 4\\ln|x-2| + C", correct: true },
+                        { text: "4\\ln|x+4| + 6\\ln|x-2| + C", correct: false },
+                        { text: "10\\ln|x^2+2x-8| + C", correct: false },
+                        { text: "6\\ln|x-4| + 4\\ln|x+2| + C", correct: false }
+                    ],
+                    solution: "x^2+2x-8 = (x+4)(x-2). \\\\ \\frac{10x+4}{(x+4)(x-2)} = \\frac{A}{x+4} + \\frac{B}{x-2}. \\\\ x=-4 \\implies -36 = -6A \\implies A=6. \\\\ x=2 \\implies 24 = 6B \\implies B=4. \\\\ \\int = 6\\ln|x+4| + 4\\ln|x-2| + C."
+                }
+            },
+            {
+                id: 7,
+                title: "Master Control",
+                subtitle: "Integration by Parts & Grand Synthesis",
+                description: "The core factory AI unit requires complex Integration by Parts algorithms to override final factory shutdown protocols.",
+                topic: "\\int u \\, dv = uv - \\int v \\, du \\quad (LIATERule)",
+                q1: {
+                    title: "Q1 — Easy (Primary Override Link)",
+                    question: "Evaluate using Integration by Parts (u = x, dv = eˣ dx):",
+                    math: "\\int x e^x \\, dx",
+                    options: [
+                        { text: "x e^x - e^x + C", correct: true },
+                        { text: "x e^x + e^x + C", correct: false },
+                        { text: "\\frac{x^2}{2} e^x + C", correct: false },
+                        { text: "e^x - x e^x + C", correct: false }
+                    ],
+                    solution: "u = x \\implies du = dx; \\quad dv = e^x dx \\implies v = e^x. \\\\ \\int u dv = x e^x - \\int e^x dx = x e^x - e^x + C",
+                    feedback: "LIATE rule chooses algebraic u = x and exponential dv = eˣ dx. Formula: uv - ∫ v du."
+                },
+                q2: {
+                    title: "Q2 — Medium (Oscillating Harmonic Override)",
+                    question: "Evaluate using Integration by Parts (u = x, dv = cos(x) dx):",
+                    math: "\\int x \\cos(x) \\, dx",
+                    options: [
+                        { text: "x \\sin(x) + \\cos(x) + C", correct: true },
+                        { text: "x \\sin(x) - \\cos(x) + C", correct: false },
+                        { text: "-x \\sin(x) + \\cos(x) + C", correct: false },
+                        { text: "\\frac{x^2}{2}\\sin(x) + C", correct: false }
+                    ],
+                    solution: "u = x \\implies du = dx; \\quad dv = \\cos(x)dx \\implies v = \\sin(x). \\\\ \\int u dv = x \\sin(x) - \\int \\sin(x) dx = x \\sin(x) - (-\\cos(x)) + C = x \\sin(x) + \\cos(x) + C",
+                    feedback: "Note the double negative: -∫ sin(x)dx = -(-cos(x)) = +cos(x)."
+                },
+                q3: {
+                    title: "Q3 — Hard (Logarithmic Core Synthesis)",
+                    question: "Evaluate using Integration by Parts (u = ln(x), dv = x dx):",
+                    math: "\\int x \\ln(x) \\, dx",
+                    options: [
+                        { text: "\\frac{x^2}{2}\\ln(x) - \\frac{x^2}{4} + C", correct: true },
+                        { text: "\\frac{x^2}{2}\\ln(x) - \\frac{x^2}{2} + C", correct: false },
+                        { text: "x^2 \\ln(x) - x^2 + C", correct: false },
+                        { text: "\\frac{1}{x} + \\frac{x^2}{2} + C", correct: false }
+                    ],
+                    solution: "u = \\ln(x) \\implies du = \\frac{1}{x}dx; \\quad dv = x dx \\implies v = \\frac{x^2}{2}. \\\\ \\int = \\frac{x^2}{2}\\ln(x) - \\int \\frac{x^2}{2} \\cdot \\frac{1}{x} dx = \\frac{x^2}{2}\\ln(x) - \\frac{1}{2}\\int x dx = \\frac{x^2}{2}\\ln(x) - \\frac{x^2}{4} + C",
+                    feedback: "By LIATE, logarithmic comes before algebraic, so pick u = ln(x) and dv = x dx."
+                },
+                recovery: {
+                    question: "Diagnostic Check: In LIATE rule for ∫ x ln(x) dx, which term should be chosen as u?",
+                    options: [
+                        { text: "\\ln(x)", correct: true },
+                        { text: "x", correct: false },
+                        { text: "x \\ln(x)", correct: false },
+                        { text: "dx", correct: false }
+                    ]
+                },
+                bonus: {
+                    question: "Bonus Challenge: Evaluate the definite integration by parts:",
+                    math: "\\int_0^1 x e^{2x} \\, dx",
+                    options: [
+                        { text: "\\frac{1}{4}(e^2 + 1)", correct: true },
+                        { text: "\\frac{1}{2}(e^2 - 1)", correct: false },
+                        { text: "\\frac{1}{4}(e^2 - 1)", correct: false },
+                        { text: "e^2 + 1", correct: false }
+                    ],
+                    solution: "u=x, dv=e^{2x}dx \\implies v=\\frac{e^{2x}}{2}. \\\\ \\int = [\\frac{x e^{2x}}{2}]_0^1 - \\int_0^1 \\frac{e^{2x}}{2} dx = \\frac{e^2}{2} - [\\frac{e^{2x}}{4}]_0^1 = \\frac{e^2}{2} - (\\frac{e^2}{4} - \\frac{1}{4}) = \\frac{e^2}{4} + \\frac{1}{4} = \\frac{1}{4}(e^2 + 1)"
+                },
+                boss: {
+                    title: "BOSS: MASTER FACTORY CORE OVERRIDE",
+                    description: "Execute tabular integration by parts to override the core mainframe sequence:",
+                    math: "\\int 4x^2 e^x \\, dx",
+                    options: [
+                        { text: "4e^x(x^2 - 2x + 2) + C", correct: true },
+                        { text: "4x^2 e^x - 8x e^x + C", correct: false },
+                        { text: "8x e^x - 4e^x + C", correct: false },
+                        { text: "4e^x(x^2 + 2x + 2) + C", correct: false }
+                    ],
+                    solution: "\\text{Using tabular integration for } 4x^2 e^x: \\\\ + (4x^2)(e^x) - (8x)(e^x) + (8)(e^x) + C = 4e^x(x^2 - 2x + 2) + C."
+                }
+            }
+        ];
+
+        /* ===================================================================
+           2. STATE ENGINE
+           =================================================================== */
+        const gameState = {
+            teamName: "",
+            labNo: "",
+            members: [],
+            currentMissionIndex: 0, // 0 to 6
+            missionStep: "briefing", // briefing, q1, q2, q3, bonus_avail, bonus_q, bonus_result, boss_intro, boss_q, boss_result, mission_complete, game_complete
+            lives: 3,
+            coins: 100,
+            score: 0,
+            xp: 0,
+            timerSeconds: 15 * 60, // 15:00
+            timerInterval: null,
+            bossAttemptsRemaining: 3,
+            bonusAccepted: false,
+            activeQuestion: null,
+            activeEliminatedOptions: [], // For 50/50 powerup
+            leaderboard: [
+                { name: "Alpha Squad", score: 2450, xp: 1800 },
+                { name: "Mech Titans", score: 2100, xp: 1500 },
+                { name: "Quantum Engineering", score: 1850, xp: 1300 },
+            ]
+        };
+
+        /* ===================================================================
+           3. HELPER FUNCTIONS & CLEAN MATH RENDERER
+           =================================================================== */
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateHUD() {
+            document.getElementById('hudTeamName').textContent = gameState.teamName || "TEAM VECTOR";
+            document.getElementById('hudLabNo').textContent = gameState.labNo || "LAB-01";
+            document.getElementById('hudLives').textContent = gameState.lives;
+            document.getElementById('hudCoins').textContent = gameState.coins;
+            document.getElementById('hudXP').textContent = `${gameState.xp} XP`;
+            document.getElementById('hudScore').textContent = gameState.score;
+            document.getElementById('hudTimer').textContent = formatTime(gameState.timerSeconds);
+            document.getElementById('shopCoinsDisplay').textContent = `${gameState.coins} Coins`;
+
+            // Progress percentage based on completed missions (0-7)
+            const completedMissions = gameState.currentMissionIndex;
+            const percentages = [0, 14, 29, 43, 57, 71, 86, 100];
+            const pct = percentages[completedMissions] || 0;
+
+            document.getElementById('hudFactoryProgressPercent').textContent = `${pct}%`;
+            document.getElementById('hudProgressBar').style.width = `${pct}%`;
+
+            // Flash red timer if < 2 mins
+            const timerBox = document.getElementById('hudTimerContainer');
+            if (gameState.timerSeconds < 120) {
+                timerBox.classList.add('bg-red-950/60', 'border-red-500', 'text-red-400', 'animate-pulse');
+            } else {
+                timerBox.classList.remove('bg-red-950/60', 'border-red-500', 'text-red-400', 'animate-pulse');
+            }
+        }
+
+        function renderMath() {
+            setTimeout(() => {
+                const elements = document.querySelectorAll('.katex-render');
+                elements.forEach(el => {
+                    let tex = el.getAttribute('data-tex');
+                    if (tex) {
+                        // Strip any dollar signs if present
+                        tex = tex.replace(/\$/g, '');
+                        try {
+                            katex.render(tex, el, { displayMode: el.classList.contains('katex-display-mode'), throwOnError: false });
+                        } catch(e) { 
+                            // Format carets to clean unicode superscripts in fallback text
+                            el.textContent = tex
+                                .replace(/\^2/g, '²')
+                                .replace(/\^3/g, '³')
+                                .replace(/\^4/g, '⁴')
+                                .replace(/\^5/g, '⁵')
+                                .replace(/\^n/g, 'ⁿ')
+                                .replace(/\^-1/g, '⁻¹')
+                                .replace(/\^x/g, 'ˣ'); 
+                        }
+                    }
+                });
+            }, 10);
+        }
+
+        function startMasterTimer() {
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                if (gameState.timerSeconds > 0) {
+                    gameState.timerSeconds--;
+                    updateHUD();
+                } else {
+                    clearInterval(gameState.timerInterval);
+                    triggerGameOverTimeOut();
+                }
+            }, 1000);
+        }
+
+        function triggerGameOverTimeOut() {
+            soundFX.playAlarm();
+            showScreen('timeOutScreen');
+        }
+
+        function toggleAudio() {
+            soundFX.muted = !soundFX.muted;
+            const btn = document.getElementById('soundToggleBtn');
+            btn.innerHTML = soundFX.muted ? 
+                `<i class="fa-solid fa-volume-xmark text-lg text-red-400"></i>` : 
+                `<i class="fa-solid fa-volume-high text-lg text-slate-400"></i>`;
+        }
+
+        function openShopModal() {
+            soundFX.playBeep(600, 'sine', 0.05);
+            document.getElementById('shopModal').classList.remove('hidden');
+        }
+
+        function closeShopModal() {
+            soundFX.playBeep(400, 'sine', 0.05);
+            document.getElementById('shopModal').classList.add('hidden');
+        }
+
+        function buyItem(itemType, cost) {
+            if (gameState.coins >= cost) {
+                gameState.coins -= cost;
+                soundFX.playCorrect();
+                if (itemType === 'life') {
+                    gameState.lives++;
+                    showNotification("Repair successful! +1 Life added.");
+                } else if (itemType === 'hint5050') {
+                    if (gameState.activeQuestion && gameState.activeQuestion.options) {
+                        const wrongIndices = [];
+                        gameState.activeQuestion.options.forEach((opt, idx) => {
+                            if (!opt.correct) wrongIndices.push(idx);
+                        });
+                        // Pick 2 wrong indices to hide
+                        if (wrongIndices.length >= 2) {
+                            gameState.activeEliminatedOptions = wrongIndices.slice(0, 2);
+                            showNotification("50/50 Activator: 2 wrong answers disabled!");
+                            renderQuestionScreen();
+                        }
+                    } else {
+                        showNotification("Use 50/50 during an active question!");
+                        gameState.coins += cost; // refund
+                    }
+                }
+                updateHUD();
+            } else {
+                soundFX.playWrong();
+                showNotification("Insufficient coins for this upgrade!");
+            }
+        }
+
+        function showNotification(msg) {
+            const toast = document.createElement('div');
+            toast.className = "fixed bottom-6 right-6 z-50 bg-slate-900 border border-cyan-500/50 text-cyan-300 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 transition-all transform duration-300";
+            toast.innerHTML = `<i class="fa-solid fa-circle-info text-cyan-400 text-lg"></i><span class="font-semibold text-sm">${msg}</span>`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        /* ===================================================================
+           4. SCREEN NAVIGATION & ROUTING
+           =================================================================== */
+        function showScreen(screenId) {
+            const container = document.getElementById('appContainer');
+            container.innerHTML = '';
+            
+            // HUD visibility logic
+            const topHUD = document.getElementById('topHUD');
+            if (['welcomeScreen', 'teamLoginScreen', 'countdownScreen', 'timeOutScreen'].includes(screenId)) {
+                topHUD.classList.add('hidden');
+            } else {
+                topHUD.classList.remove('hidden');
+            }
+
+            switch(screenId) {
+                case 'welcomeScreen': renderWelcomeScreen(container); break;
+                case 'teamLoginScreen': renderTeamLoginScreen(container); break;
+                case 'countdownScreen': renderCountdownScreen(container); break;
+                case 'factoryMapScreen': renderFactoryMapScreen(container); break;
+                case 'missionBriefingScreen': renderMissionBriefingScreen(container); break;
+                case 'questionScreen': renderQuestionScreen(container); break;
+                case 'bonusAvailableScreen': renderBonusAvailableScreen(container); break;
+                case 'bossIntroScreen': renderBossIntroScreen(container); break;
+                case 'missionCompleteScreen': renderMissionCompleteScreen(container); break;
+                case 'finalResultScreen': renderFinalResultScreen(container); break;
+                case 'timeOutScreen': renderTimeOutScreen(container); break;
+            }
+
+            updateHUD();
+            renderMath();
+        }
+
+        /* ===================================================================
+           5. SCREEN RENDERERS
+           =================================================================== */
+
+        /* --- SCREEN 1: WELCOME SCREEN --- */
+        function renderWelcomeScreen(container) {
+            container.innerHTML = `
+                <div class="max-w-4xl mx-auto w-full text-center py-8">
+                    <div class="inline-flex items-center space-x-2 bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-widest mb-6 animate-pulse-glow">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
+                        <span>Classroom Engineering Challenge</span>
+                    </div>
+
+                    <h1 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-200 to-blue-500 uppercase tracking-tight mb-4">
+                        INTEGRATION FACTORY RESCUE
+                    </h1>
+                    <p class="text-slate-300 max-w-2xl mx-auto text-base md:text-lg mb-8 leading-relaxed">
+                        An automated industrial plant has suffered a system failure! Work together with your engineering team to calculate integral formulas, override core locks, and restore all 7 factory systems in under 15 minutes.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto mb-10 text-left">
+                        <div class="industrial-card p-4 rounded-xl border-slate-800">
+                            <i class="fa-solid fa-people-group text-2xl text-cyan-400 mb-2"></i>
+                            <h3 class="font-bold text-slate-200 text-sm">Team Collaboration</h3>
+                            <p class="text-xs text-slate-400">3–4 Engineering students working on 1 device.</p>
+                        </div>
+                        <div class="industrial-card p-4 rounded-xl border-slate-800">
+                            <i class="fa-solid fa-list-check text-2xl text-amber-400 mb-2"></i>
+                            <h3 class="font-bold text-slate-200 text-sm">7 Tactical Missions</h3>
+                            <p class="text-xs text-slate-400">From Power Rules to Integration by Parts.</p>
+                        </div>
+                        <div class="industrial-card p-4 rounded-xl border-slate-800">
+                            <i class="fa-solid fa-clock-rotate-left text-2xl text-red-400 mb-2"></i>
+                            <h3 class="font-bold text-slate-200 text-sm">15-Minute Deadline</h3>
+                            <p class="text-xs text-slate-400">Master timer continuous countdown.</p>
+                        </div>
+                    </div>
+
+                    <button onclick="soundFX.playBeep(500, 'sine', 0.1); showScreen('teamLoginScreen')" 
+                            class="btn-action px-8 py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-lg rounded-xl shadow-lg shadow-cyan-500/25 flex items-center space-x-3 mx-auto">
+                        <span>INITIATE TEAM LOGIN</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        /* --- SCREEN 2: TEAM LOGIN --- */
+        function renderTeamLoginScreen(container) {
+            container.innerHTML = `
+                <div class="max-w-md mx-auto w-full industrial-card p-6 md:p-8 rounded-2xl border-cyan-500/30">
+                    <div class="text-center mb-6">
+                        <div class="w-14 h-14 bg-cyan-500/20 rounded-2xl border border-cyan-500/40 flex items-center justify-center mx-auto text-cyan-400 text-2xl mb-3">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <h2 class="text-2xl font-black text-slate-100">Team Authorization</h2>
+                        <p class="text-xs text-slate-400">Enter your squad details to access factory mainframe.</p>
+                    </div>
+
+                    <form id="teamLoginForm" onsubmit="handleTeamLogin(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Team Name</label>
+                            <input type="text" id="inputTeamName" required placeholder="e.g. Apex Integrators" 
+                                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 font-semibold text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Lab / Station Number</label>
+                            <input type="text" id="inputLabNo" required placeholder="e.g. LAB-03" 
+                                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 font-semibold text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Team Members (3-4 Students)</label>
+                            <input type="text" id="inputMembers" required placeholder="Names: Alex, Sarah, Rajiv, Mei" 
+                                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 text-sm">
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit" class="btn-action w-full py-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-base shadow-lg shadow-cyan-500/20">
+                                DEPLOY SQUAD
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function handleTeamLogin(e) {
+            e.preventDefault();
+            gameState.teamName = document.getElementById('inputTeamName').value.trim();
+            gameState.labNo = document.getElementById('inputLabNo').value.trim();
+            gameState.members = document.getElementById('inputMembers').value.split(',').map(s => s.trim());
+            soundFX.playCorrect();
+            showScreen('countdownScreen');
+        }
+
+        /* --- SCREEN 3: GAME COUNTDOWN --- */
+        function renderCountdownScreen(container) {
+            let count = 3;
+            container.innerHTML = `
+                <div class="max-w-md mx-auto text-center py-12">
+                    <div class="text-xs font-mono font-bold uppercase text-cyan-400 tracking-widest mb-4">SYSTEM INITIALIZING...</div>
+                    <div id="countdownNum" class="text-8xl md:text-9xl font-black text-cyan-400 neon-text-cyan my-6 animate-ping">3</div>
+                    <div class="text-slate-400 text-sm font-semibold">Prepare your team! 15-minute countdown begins immediately.</div>
+                </div>
+            `;
+
+            soundFX.playBeep(440, 'square', 0.2);
+            const timer = setInterval(() => {
+                count--;
+                const numEl = document.getElementById('countdownNum');
+                if (numEl) {
+                    if (count > 0) {
+                        numEl.textContent = count;
+                        soundFX.playBeep(440, 'square', 0.2);
+                    } else if (count === 0) {
+                        numEl.textContent = "GO!";
+                        numEl.className = "text-7xl font-black text-amber-400 neon-text-gold my-6";
+                        soundFX.playBeep(880, 'sine', 0.4);
+                    } else {
+                        clearInterval(timer);
+                        startMasterTimer();
+                        showScreen('factoryMapScreen');
+                    }
+                } else {
+                    clearInterval(timer);
+                }
+            }, 1000);
+        }
+
+        /* --- SCREEN 4: FACTORY MAP --- */
+        function renderFactoryMapScreen(container) {
+            const completedMissions = gameState.currentMissionIndex;
+            const percentages = [0, 14, 29, 43, 57, 71, 86, 100];
+            const restoredPct = percentages[completedMissions];
+
+            container.innerHTML = `
+                <div class="max-w-5xl mx-auto w-full space-y-6">
+                    <!-- Factory Header Banner -->
+                    <div class="industrial-card p-6 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4 border-slate-800">
+                        <div>
+                            <div class="flex items-center space-x-2 text-cyan-400 text-xs font-mono font-bold uppercase">
+                                <i class="fa-solid fa-map"></i>
+                                <span>CENTRAL FACTORY SCHEMATIC</span>
+                            </div>
+                            <h2 class="text-2xl font-black text-slate-100 mt-1">RESTORE FACTORY SUBSYSTEMS</h2>
+                            <p class="text-xs text-slate-400">Select active mission node to proceed with emergency mathematical recalibration.</p>
+                        </div>
+                        <div class="bg-slate-950 px-5 py-3 rounded-xl border border-slate-800 flex items-center space-x-4 min-w-[200px]">
+                            <div class="text-3xl font-black text-cyan-400">${restoredPct}%</div>
+                            <div>
+                                <div class="text-xs text-slate-400 font-semibold uppercase">Restoration</div>
+                                <div class="w-24 h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
+                                    <div class="h-full bg-cyan-400" style="width: ${restoredPct}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Factory Grid of 7 Missions -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${MISSIONS_DATA.map((m, idx) => {
+                            const isCompleted = idx < gameState.currentMissionIndex;
+                            const isCurrent = idx === gameState.currentMissionIndex;
+
+                            let statusBadge = '';
+                            let cardStyle = '';
+
+                            if (isCompleted) {
+                                statusBadge = `<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"><i class="fa-solid fa-check mr-1"></i> RESTORED</span>`;
+                                cardStyle = `border-emerald-500/30 opacity-90`;
+                            } else if (isCurrent) {
+                                statusBadge = `<span class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase animate-pulse"><i class="fa-solid fa-play mr-1"></i> ACTIVE MISSION</span>`;
+                                cardStyle = `industrial-card-glow`;
+                            } else {
+                                statusBadge = `<span class="bg-slate-800 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"><i class="fa-solid fa-lock mr-1"></i> LOCKED</span>`;
+                                cardStyle = `border-slate-800/60 opacity-50 grayscale`;
+                            }
+
+                            return `
+                                <div class="industrial-card p-5 rounded-2xl flex flex-col justify-between ${cardStyle} relative transition hover:border-cyan-500/50">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-3">
+                                            <span class="text-xs font-mono font-bold text-slate-400">MISSION 0${m.id}</span>
+                                            ${statusBadge}
+                                        </div>
+                                        <h3 class="text-lg font-bold text-slate-100">${m.title}</h3>
+                                        <p class="text-xs text-cyan-400 font-mono mb-2">${m.subtitle}</p>
+                                        <p class="text-xs text-slate-400 line-clamp-2 mb-4">${m.description}</p>
+                                    </div>
+
+                                    ${isCurrent ? `
+                                        <button onclick="startMission(${idx})" class="btn-action w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-cyan-500/20">
+                                            ENTER MISSION DEPLOYMENT
+                                        </button>
+                                    ` : isCompleted ? `
+                                        <div class="text-xs text-emerald-400 font-semibold flex items-center space-x-1 justify-center py-2">
+                                            <i class="fa-solid fa-circle-check"></i>
+                                            <span>Subsystem Online</span>
+                                        </div>
+                                    ` : `
+                                        <div class="text-xs text-slate-500 font-semibold flex items-center space-x-1 justify-center py-2">
+                                            <i class="fa-solid fa-lock"></i>
+                                            <span>Requires Prior Mission</span>
+                                        </div>
+                                    `}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function startMission(missionIdx) {
+            gameState.currentMissionIndex = missionIdx;
+            gameState.missionStep = "briefing";
+            soundFX.playBeep(600, 'sine', 0.1);
+            showScreen('missionBriefingScreen');
+        }
+
+        /* --- SCREEN 5: MISSION BRIEFING --- */
+        function renderMissionBriefingScreen(container) {
+            const m = MISSIONS_DATA[gameState.currentMissionIndex];
+
+            container.innerHTML = `
+                <div class="max-w-2xl mx-auto w-full industrial-card p-6 md:p-8 rounded-2xl border-cyan-500/40">
+                    <div class="flex items-center space-x-2 text-cyan-400 text-xs font-mono font-bold uppercase mb-2">
+                        <i class="fa-solid fa-satellite-dish"></i>
+                        <span>MISSION BRIEFING — 0${m.id} OF 07</span>
+                    </div>
+
+                    <h2 class="text-3xl font-black text-slate-100 mb-2">${m.title}</h2>
+                    <p class="text-sm font-mono text-cyan-400 mb-4">${m.subtitle}</p>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 mb-6 space-y-3">
+                        <p class="text-sm text-slate-300 leading-relaxed">${m.description}</p>
+                        <div class="pt-2 border-t border-slate-800/80">
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block mb-1">Mathematical Focus:</span>
+                            <div class="katex-render text-slate-200 font-semibold" data-tex="${m.topic}"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 mb-6">
+                        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Mission Sequence Protocol:</h4>
+                        <div class="grid grid-cols-4 gap-2 text-center text-[11px] font-mono font-bold">
+                            <div class="p-2 bg-slate-950 rounded-lg text-cyan-400 border border-slate-800">Q1 Easy</div>
+                            <div class="p-2 bg-slate-950 rounded-lg text-cyan-400 border border-slate-800">Q2 Med</div>
+                            <div class="p-2 bg-slate-950 rounded-lg text-cyan-400 border border-slate-800">Q3 Hard</div>
+                            <div class="p-2 bg-slate-950 rounded-lg text-amber-400 border border-slate-800">Boss Challenge</div>
+                        </div>
+                    </div>
+
+                    <button onclick="launchQuestion('q1')" class="btn-action w-full py-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-sm uppercase tracking-wider shadow-lg shadow-cyan-500/20">
+                        BEGIN QUESTION Q1 (EASY)
+                    </button>
+                </div>
+            `;
+        }
+
+        function launchQuestion(stepKey) {
+            gameState.missionStep = stepKey;
+            gameState.activeEliminatedOptions = [];
+            const m = MISSIONS_DATA[gameState.currentMissionIndex];
+            gameState.activeQuestion = m[stepKey];
+            soundFX.playBeep(550, 'sine', 0.08);
+            showScreen('questionScreen');
+        }
+
+        /* --- SCREEN 6: CORE QUESTION SCREEN --- */
+        function renderQuestionScreen(container) {
+            const m = MISSIONS_DATA[gameState.currentMissionIndex];
+            const step = gameState.missionStep;
+            const q = m[step];
+
+            let stepTag = "Q1 — EASY";
+            if (step === 'q2') stepTag = "Q2 — MEDIUM";
+            if (step === 'q3') stepTag = "Q3 — HARD";
+            if (step === 'bonus_q') stepTag = "OPTIONAL BONUS CHALLENGE";
+            if (step === 'boss_q') stepTag = "BOSS CHALLENGE";
+
+            container.innerHTML = `
+                <div class="max-w-3xl mx-auto w-full industrial-card p-6 md:p-8 rounded-2xl border-cyan-500/30">
+                    <!-- Top Status -->
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2.5 py-1 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 rounded-lg text-xs font-mono font-bold uppercase">
+                                ${stepTag}
+                            </span>
+                            <span class="text-xs text-slate-400 font-mono">MISSION 0${m.id}: ${m.title}</span>
+                        </div>
+                        <div class="text-xs text-amber-400 font-bold">
+                            ${step === 'bonus_q' ? '+150 Score | +100 XP' : step === 'boss_q' ? 'Attempt ' + (4 - gameState.bossAttemptsRemaining) + ' of 3' : '+100 Score | +100 XP'}
+                        </div>
+                    </div>
+
+                    <!-- Question Body -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-bold text-slate-100 mb-2">${q.title || q.question}</h3>
+                        <p class="text-sm text-slate-300 mb-4">${q.question}</p>
+
+                        ${q.math ? `
+                            <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center my-4 overflow-x-auto">
+                                <div class="katex-render katex-display-mode text-xl text-cyan-300 font-semibold" data-tex="${q.math}"></div>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <!-- Options Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+                        ${q.options.map((opt, idx) => {
+                            const isEliminated = gameState.activeEliminatedOptions.includes(idx);
+                            return `
+                                <button onclick="submitAnswer(${idx})" 
+                                        ${isEliminated ? 'disabled' : ''}
+                                        class="btn-action p-4 rounded-xl text-left border transition flex items-center justify-between ${isEliminated ? 'bg-slate-950 border-slate-800/40 opacity-30 cursor-not-allowed' : 'bg-slate-900/80 border-slate-800 hover:border-cyan-500/60 hover:bg-slate-800/90'}">
+                                    <div class="flex items-center space-x-3 w-full">
+                                        <div class="w-7 h-7 rounded-lg bg-slate-800 text-cyan-400 flex items-center justify-center font-mono font-bold text-xs border border-slate-700 shrink-0">
+                                            ${String.fromCharCode(65 + idx)}
+                                        </div>
+                                        <div class="katex-render text-sm text-slate-200 font-semibold" data-tex="${opt.text}"></div>
+                                    </div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <!-- Utilities Bar -->
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-800 text-xs text-slate-400">
+                        <span>Discuss with your team before clicking!</span>
+                        <button onclick="openShopModal()" class="text-amber-400 hover:underline flex items-center space-x-1">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <span>Need 50/50 Powerup?</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* --- ANSWER SUBMISSION LOGIC --- */
+        function submitAnswer(optionIndex) {
+            const m = MISSIONS_DATA[gameState.currentMissionIndex];
+            const step = gameState.missionStep;
+            const q = m[step];
+            const chosen = q.options[optionIndex];
+
+            if (step === 'q1' || step === 'q2' || step === 'q3') {
+                if (chosen.correct) {
+                    gameState.score += 100;
+                    gameState.xp += 100;
+                    gameState.coins += 20;
+                    soundFX.playCorrect();
+                    showCorrectModal(step, q);
+                } else {
+                    gameState.score = Math.max(0, gameState.score - 25);
+                    gameState.lives--;
+                    soundFX.playWrong();
+                    if (gameState.lives <= 0) {
+                        showGameOverModal();
+                    } else {
+                        showWrongCoreModal(step, q);
+                    }
+                }
+            } else if (step === 'bonus_q') {
+                if (chosen.correct) {
+                    gameState.score += 150;
+                    gameState.xp += 100;
+                    gameState.coins += 30;
+                    soundFX.playCorrect();
+                    showBonusResultModal(true, q);
+                } else {
+                    gameState.score = Math.max(0, gameState.score - 25);
+                    gameState.lives--;
+                    soundFX.playWrong();
+                    if (gameState.lives <= 0) {
+                        showGameOverModal();
+                    } else {
+                        showBonusResultModal(false, q);
+                    }
+                }
+            } else if (step === 'boss_q') {
+                if (chosen.correct) {
+                    const bonusAttemptScore = gameState.bossAttemptsRemaining === 3 ? 300 : gameState.bossAttemptsRemaining === 2 ? 200 : 100;
+                    gameState.score += bonusAttemptScore;
+                    gameState.xp += 300;
+                    gameState.coins += 50;
+                    soundFX.playCorrect();
+                    showBossSuccessModal(q);
+                } else {
+                    gameState.score = Math.max(0, gameState.score - 50);
+                    gameState.bossAttemptsRemaining--;
+                    soundFX.playWrong();
+                    if (gameState.bossAttemptsRemaining > 0) {
+                        showBossRetryModal(q);
+                    } else {
+                        showBossFailureModal(q);
+                    }
+                }
+            }
+            updateHUD();
+        }
+
+        /* --- MODAL 1: CORRECT CORE ANSWER --- */
+        function showCorrectModal(step, q) {
+            const container = document.getElementById('appContainer');
+            const overlay = document.createElement('div');
+            overlay.className = "fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4";
+            overlay.innerHTML = `
+                <div class="industrial-card max-w-lg w-full p-6 rounded-2xl border-emerald-500/50 shadow-2xl text-center space-y-4">
+                    <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl border border-emerald-500/40 flex items-center justify-center mx-auto text-3xl">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-emerald-400 tracking-wide uppercase">CORRECT!</h3>
+
+                    <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 flex justify-center space-x-6 text-sm font-bold">
+                        <span class="text-cyan-400">+100 Score</span>
+                        <span class="text-purple-400">+100 XP</span>
+                        <span class="text-amber-400">+20 Coins</span>
+                    </div>
+
+                    <div id="solutionBox" class="hidden text-left bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <div class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Solution Steps:</div>
+                        <div class="katex-render text-sm text-slate-200" data-tex="${q.solution}"></div>
+                        ${q.feedback ? `
+                            <div class="pt-2 border-t border-slate-800 text-xs text-slate-400">
+                                <strong class="text-slate-300">Learning Feedback:</strong> ${q.feedback}
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="flex items-center space-x-3 pt-2">
+                        <button onclick="toggleSolutionBox()" class="btn-action flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold rounded-xl text-xs uppercase tracking-wider border border-slate-700">
+                            <i class="fa-solid fa-book-open mr-1"></i> VIEW SOLUTION
+                        </button>
+                        <button onclick="proceedAfterCore('${step}')" class="btn-action flex-1 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider shadow-lg">
+                            CONTINUE <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(overlay);
+            renderMath();
+        }
+
+        function toggleSolutionBox() {
+            const box = document.getElementById('solutionBox');
+            if (box) box.classList.toggle('hidden');
+        }
+
+        function proceedAfterCore(currentStep) {
+            if (currentStep === 'q1') launchQuestion('q2');
+            else if (currentStep === 'q2') launchQuestion('q3');
+            else if (currentStep === 'q3') showScreen('bonusAvailableScreen');
+        }
+
+        /* --- MODAL 2: WRONG CORE ANSWER & RECOVERY QUESTION --- */
+        function showWrongCoreModal(step, q) {
+            const container = document.getElementById('appContainer');
+            const overlay = document.createElement('div');
+            overlay.className = "fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4";
+            
+            const m = MISSIONS_DATA[gameState.currentMissionIndex];
+            const rec = m.recovery;
+
+            overlay.innerHTML = `
+                <div class="industrial-card max-w-lg w-full p-6 rounded-2xl border-red-500/50 shadow-2xl space-y-4">
+                    <div class="flex items-center space-x-3 text-red-400">
+                        <div class="w-12 h-12 bg-red-500/20 rounded-xl border border-red-500/40 flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold">SYSTEM SURGE DETECTED!</h3>
+                            <p class="text-xs text-slate-400">-25 Score | -1 Life deducted</p>
+                        </div>
+                    </div>
+
+                    <!-- Recovery Diagnostic Challenge -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-amber-500/30 space-y-3">
+                        <div class="flex items-center space-x-2 text-amber-400 text-xs font-mono font-bold uppercase">
+                            <i class="fa-solid fa-wrench"></i>
+                            <span>RECOVERY DIAGNOSTIC QUESTION</span>
+                        </div>
+                        <p class="text-sm text-slate-200">${rec.question}</p>
+
+                        <div class="grid grid-cols-1 gap-2 pt-2">
+                            ${rec.options.map((opt, idx) => `
+                                <button onclick="answerRecovery(${opt.correct}, '${step}')" 
+                                        class="btn-action p-2.5 bg-slate-900 hover:bg-slate-800 rounded-lg text-left text-xs font-semibold text-slate-200 border border-slate-800">
+                                    <div class="katex-render" data-tex="${opt.text}"></div>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(overlay);
+            renderMath();
+        }
+
+        function answerRecovery(isCorrect, originalStep) {
+            if (isCorrect) {
+                soundFX.playCorrect();
+                showNotification("Recovery Diagnostic Passed! Calibrating...");
+            } else {
+                soundFX.playWrong();
+                showNotification("Diagnostic bypassed. Continuing mission...");
+            }
+            showScreen('questionScreen');
+        }
+
+        /* --- SCREEN 10: BONUS AVAILABLE CHOICE --- */
+        function renderBonusAvailableScreen(container) {
+            container.innerHTML = `
+                <div class="max-w-xl mx-auto w-full industrial-card p-6 md:p-8 rounded-2xl border-amber-500/40 text-center space-y-6">
+                    <div class="w-16 h-16 bg-amber-500/20 text-amber-400 rounded-2xl border border-amber-500/50 flex items-center justify-center mx-auto text-3xl animate-bounce">
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold text-amber-400 uppercase tracking-widest mb-1">ALL CORE QUESTIONS COMPLETE</div>
+                        <h2 class="text-3xl font-black text-slate-100">BONUS CHALLENGE AVAILABLE</h2>
+                        <p class="text-xs text-slate-400 mt-2">Optional high-reward formula check. Test your team's accuracy before facing the Boss.</p>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-left space-y-2 text-xs">
+                        <div class="flex justify-between text-slate-300">
+                            <span>Bonus Reward:</span>
+                            <span class="text-amber-300 font-bold">+150 Score | +100 XP | +30 Coins</span>
+                        </div>
+                        <div class="flex justify-between text-slate-400">
+                            <span>Risk penalty if incorrect:</span>
+                            <span class="text-red-400 font-bold">-25 Score | -1 Life</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        <button onclick="acceptBonus()" class="btn-action py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-sm uppercase tracking-wider shadow-lg shadow-amber-500/20">
+                            ACCEPT BONUS
+                        </button>
+                        <button onclick="skipToBoss()" class="btn-action py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-sm uppercase tracking-wider border border-slate-700">
+                            SKIP → BOSS
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function acceptBonus() {
+            gameState.bonusAccepted = true;
+            launchQuestion('bonus_q');
+        }
+
+        function skipToBoss() {
+            gameState.bonusAccepted = false;
+            showScreen('bossIntroScreen');
+        }
+
+        /* --- MODAL 3: BONUS RESULT --- */
+        function showBonusResultModal(isSuccess, q) {
+            const container = document.getElementById('appContainer');
+            const overlay = document.createElement('div');
+            overlay.className = "fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4";
+            
+            overlay.innerHTML = `
+                <div class="industrial-card max-w-lg w-full p-6 rounded-2xl ${isSuccess ? 'border-emerald-500/50' : 'border-red-500/50'} shadow-2xl text-center space-y-4">
+                    <div class="w-14 h-14 ${isSuccess ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' : 'bg-red-500/20 text-red-400 border-red-500/40'} rounded-2xl border flex items-center justify-center mx-auto text-3xl">
+                        <i class="fa-solid ${isSuccess ? 'fa-award' : 'fa-xmark'}"></i>
+                    </div>
+
+                    <h3 class="text-2xl font-black ${isSuccess ? 'text-emerald-400' : 'text-red-400'} uppercase">
+                        ${isSuccess ? 'BONUS COMPLETED!' : 'BONUS FAILED'}
+                    </h3>
+
+                    <p class="text-xs text-slate-400">
+                        ${isSuccess ? '+150 Score | +100 XP | +30 Coins awarded' : '-25 Score | -1 Life deducted'}
+                    </p>
+
+                    <div id="bonusSolBox" class="hidden text-left bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <div class="text-xs font-bold text-amber-400 uppercase tracking-wider">Solution Panel:</div>
+                        <div class="katex-render text-sm text-slate-200" data-tex="${q.solution}"></div>
+                    </div>
+
+                    <div class="flex items-center space-x-3 pt-2">
+                        <button onclick="document.getElementById('bonusSolBox').classList.toggle('hidden')" class="btn-action flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold rounded-xl text-xs uppercase border border-slate-700">
+                            VIEW SOLUTION
+                        </button>
+                        <button onclick="showScreen('bossIntroScreen')" class="btn-action flex-1 py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-xs uppercase shadow-lg">
+                            PROCEED TO BOSS →
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(overlay);
+            renderMath();
+        }
+
+        /* --- SCREEN 13: BOSS INTRO --- */
+        function renderBossIntroScreen(container) {
+            const m = MISSIONS_DATA[gameState.currentMissionIndex];
+            gameState.bossAttemptsRemaining = 3;
+
+            container.innerHTML = `
+                <div class="max-w-xl mx-auto w-full industrial-card p-6 md:p-8 rounded-2xl border-purple-500/50 text-center space-y-6">
+                    <div class="w-16 h-16 bg-purple-500/20 text-purple-400 rounded-2xl border border-purple-500/50 flex items-center justify-center mx-auto text-3xl animate-pulse">
+                        <i class="fa-solid fa-skull"></i>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold text-purple-400 uppercase tracking-widest mb-1">CRITICAL FACTORY THREAT</div>
+                        <h2 class="text-3xl font-black text-slate-100">${m.boss.title}</h2>
+                        <p class="text-xs text-slate-400 mt-2">${m.boss.description}</p>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-left space-y-2 text-xs">
+                        <div class="font-bold text-slate-300 uppercase tracking-wider mb-1">Attempt Reward Matrix:</div>
+                        <div class="flex justify-between text-slate-300">
+                            <span>Attempt 1 Success:</span>
+                            <span class="text-emerald-400 font-bold">+300 Score</span>
+                        </div>
+                        <div class="flex justify-between text-slate-400">
+                            <span>Attempt 2 Success:</span>
+                            <span class="text-amber-400 font-bold">+200 Score</span>
+                        </div>
+                        <div class="flex justify-between text-slate-400">
+                            <span>Attempt 3 Success:</span>
+                            <span class="text-cyan-400 font-bold">+100 Score</span>
+                        </div>
+                        <div class="pt-2 border-t border-slate-800 text-purple-300 font-semibold">
+                            Bonus Boss Perks: +300 XP & +50 Coins
+                        </div>
+                    </div>
+
+                    <button onclick="launchQuestion('boss_q')" class="btn-action w-full py-4 bg-purple-600 hover:bg-purple-500 text-slate-100 font-black rounded-xl text-base uppercase tracking-wider shadow-lg shadow-purple-600/30">
+                        ENGAGE BOSS OVERRIDE
+                    </button>
+                </div>
+            `;
+        }
+
+        /* --- MODAL 4: BOSS SUCCESS --- */
+        function showBossSuccessModal(q) {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            
+            const container = document.getElementById('appContainer');
+            const overlay = document.createElement('div');
+            overlay.className = "fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4";
+            
+            overlay.innerHTML = `
+                <div class="industrial-card max-w-lg w-full p-6 rounded-2xl border-emerald-500/50 shadow-2xl text-center space-y-4">
+                    <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl border border-emerald-500/50 flex items-center justify-center mx-auto text-3xl">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+
+                    <h3 class="text-3xl font-black text-emerald-400 uppercase">BOSS DEFEATED!</h3>
+                    <p class="text-xs text-slate-400">System override authorized. Factory sector fully restored!</p>
+
+                    <div id="bossSolBox" class="hidden text-left bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <div class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Boss Math Solution:</div>
+                        <div class="katex-render text-sm text-slate-200" data-tex="${q.solution}"></div>
+                    </div>
+
+                    <div class="flex items-center space-x-3 pt-2">
+                        <button onclick="document.getElementById('bossSolBox').classList.toggle('hidden')" class="btn-action flex-1 py-3 bg-slate-800 text-purple-300 font-bold rounded-xl text-xs uppercase border border-slate-700">
+                            VIEW SOLUTION
+                        </button>
+                        <button onclick="completeCurrentMission()" class="btn-action flex-1 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs uppercase shadow-lg">
+                            MISSION COMPLETE →
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(overlay);
+            renderMath();
+        }
+
+        /* --- MODALS FOR BOSS RETRY / FAILURE --- */
+        function showBossRetryModal(q) {
+            const container = document.getElementById('appContainer');
+            const overlay = document.createElement('div');
+            overlay.className = "fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4";
+            
+            overlay.innerHTML = `
+                <div class="industrial-card max-w-md w-full p-6 rounded-2xl border-amber-500/50 shadow-2xl text-center space-y-4">
+                    <div class="w-12 h-12 bg-amber-500/20 text-amber-400 rounded-xl border border-amber-500/40 flex items-center justify-center mx-auto text-2xl">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-amber-300">BOSS OVERRIDE REJECTED!</h3>
+                    <p class="text-xs text-slate-400">-50 Score | ${gameState.bossAttemptsRemaining} attempt(s) remaining.</p>
+
+                    <button onclick="showScreen('questionScreen')" class="btn-action w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider shadow-lg">
+                        RETRY BOSS ATTEMPT
+                    </button>
+                </div>
+            `;
+            container.appendChild(overlay);
+        }
+
+        function showBossFailureModal(q) {
+            const container = document.getElementById('appContainer');
+            const overlay = document.createElement('div');
+            overlay.className = "fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4";
+            
+            overlay.innerHTML = `
+                <div class="industrial-card max-w-lg w-full p-6 rounded-2xl border-red-500/50 shadow-2xl text-center space-y-4">
+                    <div class="w-14 h-14 bg-red-500/20 text-red-400 rounded-2xl border border-red-500/40 flex items-center justify-center mx-auto text-3xl">
+                        <i class="fa-solid fa-shield-xmark"></i>
+                    </div>
+                    <h3 class="text-2xl font-black text-red-400 uppercase">BOSS LOCKOUT EXPIRED</h3>
+                    <p class="text-xs text-slate-400">All 3 boss attempts exhausted. System bypassed with baseline recovery.</p>
+
+                    <div id="bossFailSolBox" class="hidden text-left bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Solution Panel:</div>
+                        <div class="katex-render text-sm text-slate-200" data-tex="${q.solution}"></div>
+                    </div>
+
+                    <div class="flex items-center space-x-3 pt-2">
+                        <button onclick="document.getElementById('bossFailSolBox').classList.toggle('hidden')" class="btn-action flex-1 py-3 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs uppercase border border-slate-700">
+                            VIEW SOLUTION
+                        </button>
+                        <button onclick="completeCurrentMission()" class="btn-action flex-1 py-3 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold rounded-xl text-xs uppercase">
+                            CONTINUE ANYWAY →
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(overlay);
+            renderMath();
+        }
+
+        /* --- SCREEN 17: MISSION COMPLETE --- */
+        function completeCurrentMission() {
+            gameState.currentMissionIndex++;
+            if (gameState.currentMissionIndex >= MISSIONS_DATA.length) {
+                showScreen('finalResultScreen');
+            } else {
+                showScreen('missionCompleteScreen');
+            }
+        }
+
+        function renderMissionCompleteScreen(container) {
+            const lastCompletedIndex = gameState.currentMissionIndex - 1;
+            const m = MISSIONS_DATA[lastCompletedIndex];
+            const percentages = [0, 14, 29, 43, 57, 71, 86, 100];
+            const restoredPct = percentages[gameState.currentMissionIndex];
+
+            container.innerHTML = `
+                <div class="max-w-xl mx-auto w-full industrial-card p-6 md:p-8 rounded-2xl border-cyan-500/40 text-center space-y-6">
+                    <div class="w-16 h-16 bg-cyan-500/20 text-cyan-400 rounded-2xl border border-cyan-500/50 flex items-center justify-center mx-auto text-3xl">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest mb-1">SUBSYSTEM RESTORED</div>
+                        <h2 class="text-3xl font-black text-slate-100">MISSION 0${m.id} COMPLETE</h2>
+                        <p class="text-xs text-slate-400 mt-1">${m.title} is now operating at 100% efficiency.</p>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <div class="text-xs text-slate-400 uppercase font-bold tracking-wider">Overall Factory Restoration:</div>
+                        <div class="text-4xl font-black text-cyan-400">${restoredPct}%</div>
+                        <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden border border-slate-700">
+                            <div class="h-full bg-cyan-400 transition-all duration-700" style="width: ${restoredPct}%"></div>
+                        </div>
+                    </div>
+
+                    <button onclick="showScreen('factoryMapScreen')" class="btn-action w-full py-4 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-sm uppercase tracking-wider shadow-lg shadow-cyan-500/20">
+                        RETURN TO FACTORY MAP
+                    </button>
+                </div>
+            `;
+        }
+
+        /* --- SCREEN 18: FINAL RESULT SCREEN --- */
+        function renderFinalResultScreen(container) {
+            confetti({ particleCount: 200, spread: 100, origin: { y: 0.5 } });
+
+            container.innerHTML = `
+                <div class="max-w-3xl mx-auto w-full industrial-card p-8 rounded-3xl border-emerald-500/50 text-center space-y-6">
+                    <div class="w-20 h-20 bg-emerald-500/20 text-emerald-400 rounded-3xl border border-emerald-500/50 flex items-center justify-center mx-auto text-4xl shadow-xl">
+                        <i class="fa-solid fa-industry"></i>
+                    </div>
+
+                    <div>
+                        <div class="inline-block px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full text-xs font-mono font-bold uppercase tracking-widest mb-2">
+                            FACTORY FULLY RESTORED!
+                        </div>
+                        <h1 class="text-4xl md:text-5xl font-black text-slate-100">RESCUE MISSION VICTORY</h1>
+                        <p class="text-sm text-slate-300 mt-2">Team <strong class="text-cyan-400">${gameState.teamName}</strong> successfully saved all 7 engineering integration factory sectors!</p>
+                    </div>
+
+                    <!-- Final Score Dashboard -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                        <div>
+                            <div class="text-xs text-slate-400 font-semibold uppercase">Total Score</div>
+                            <div class="text-2xl font-black text-cyan-400 mt-1">${gameState.score}</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400 font-semibold uppercase">XP Earned</div>
+                            <div class="text-2xl font-black text-purple-400 mt-1">${gameState.xp}</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400 font-semibold uppercase">Coins Left</div>
+                            <div class="text-2xl font-black text-amber-400 mt-1">${gameState.coins}</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400 font-semibold uppercase">Time Left</div>
+                            <div class="text-2xl font-black text-emerald-400 mt-1 font-mono">${formatTime(gameState.timerSeconds)}</div>
+                        </div>
+                    </div>
+
+                    <!-- Classroom Leaderboard Mock -->
+                    <div class="bg-slate-900/60 p-4 rounded-2xl border border-slate-800 text-left space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center">
+                                <i class="fa-solid fa-trophy text-amber-400 mr-2"></i> Classroom Team Leaderboard
+                            </span>
+                            <span class="text-[10px] text-slate-500 font-mono">LIVE MATCH</span>
+                        </div>
+
+                        <div class="space-y-2 text-xs">
+                            <div class="flex items-center justify-between p-2.5 bg-emerald-950/40 border border-emerald-500/30 rounded-xl font-bold text-emerald-300">
+                                <span>#1 ${gameState.teamName} (Your Team)</span>
+                                <span>${gameState.score} pts | ${gameState.xp} XP</span>
+                            </div>
+                            ${gameState.leaderboard.map((t, i) => `
+                                <div class="flex items-center justify-between p-2 bg-slate-950 rounded-xl text-slate-400">
+                                    <span>#${i+2} ${t.name}</span>
+                                    <span>${t.score} pts | ${t.xp} XP</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <button onclick="location.reload()" class="btn-action px-8 py-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-sm uppercase tracking-wider shadow-lg">
+                        RESTART NEW SESSION
+                    </button>
+                </div>
+            `;
+        }
+
+        /* --- SCREEN: TIMEOUT SCREEN --- */
+        function renderTimeOutScreen(container) {
+            container.innerHTML = `
+                <div class="max-w-md mx-auto w-full industrial-card p-8 rounded-2xl border-red-500/50 text-center space-y-6">
+                    <div class="w-16 h-16 bg-red-500/20 text-red-400 rounded-2xl border border-red-500/40 flex items-center justify-center mx-auto text-3xl">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+
+                    <div>
+                        <h2 class="text-3xl font-black text-red-400 uppercase">TIME EXPIRED!</h2>
+                        <p class="text-xs text-slate-400 mt-2">15-minute game limit reached. Factory mainframe locked.</p>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-sm space-y-2">
+                        <div class="flex justify-between text-slate-300">
+                            <span>Final Score:</span>
+                            <span class="text-cyan-400 font-bold">${gameState.score}</span>
+                        </div>
+                        <div class="flex justify-between text-slate-300">
+                            <span>Missions Restored:</span>
+                            <span class="text-emerald-400 font-bold">${gameState.currentMissionIndex} / 7</span>
+                        </div>
+                    </div>
+
+                    <button onclick="location.reload()" class="btn-action w-full py-3.5 bg-red-500 hover:bg-red-400 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider">
+                        RETRY CHALLENGE
+                    </button>
+                </div>
+            `;
+        }
+
+        function showGameOverModal() {
+            soundFX.playAlarm();
+            const container = document.getElementById('appContainer');
+            const overlay = document.createElement('div');
+            overlay.className = "fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4";
+            
+            overlay.innerHTML = `
+                <div class="industrial-card max-w-md w-full p-6 rounded-2xl border-red-500/50 shadow-2xl text-center space-y-4">
+                    <div class="w-16 h-16 bg-red-500/20 text-red-400 rounded-2xl border border-red-500/40 flex items-center justify-center mx-auto text-3xl">
+                        <i class="fa-solid fa-heart-crack"></i>
+                    </div>
+
+                    <h3 class="text-2xl font-black text-red-400 uppercase">NO LIVES REMAINING!</h3>
+                    <p class="text-xs text-slate-400">Your team buffer depleted. Purchase emergency repair from shop or restart game.</p>
+
+                    <div class="flex flex-col space-y-2 pt-2">
+                        <button onclick="openShopModal(); this.closest('.fixed').remove();" class="btn-action py-3 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs uppercase">
+                            OPEN SHOP (+1 LIFE FOR 80 COINS)
+                        </button>
+                        <button onclick="location.reload()" class="btn-action py-3 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs uppercase">
+                            RESTART GAME
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(overlay);
+        }
+
+        window.onload = function() {
+            showScreen('welcomeScreen');
+        };
+    </script>
+</body>
+</html>
